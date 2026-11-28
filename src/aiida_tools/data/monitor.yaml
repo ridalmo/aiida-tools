@@ -1,0 +1,30 @@
+# Config of `atools monitor` (command-line options take precedence).
+# Location: ~/.config/atools/monitor.yaml (write this template there with `atools init-config`),
+# or any file passed with `atools monitor -c FILE`.
+
+profile: null                # null -> the default AiiDA profile (verdi profile list)
+
+scope:
+  mode: all                  # all: every process of the profile | groups: only those in the groups below
+  groups: []                 # used only with mode: groups (or: -g LABEL on the command line), e.g.
+                             #   groups: [my-project/production, my-project/tests]
+  days: 30                   # only processes created in the last N days; null = no limit
+
+include_calcjobs: false      # true: CalcJobs launched on their own also count as parents
+show_terminated: false       # true: also list the terminated parents (like --terminated)
+view: compact                # compact | tree  (like --compact / --tree)
+stages: true                 # true: phases of each level (done/running/pending/skipped) | false: one-line "doing"
+watch: null                  # seconds between refreshes; null = print once
+
+# Phases of your own WorkChains for the "stages", "doing" and "progress" lines. They are added to the built-in
+# ones (data/phases.yaml in the package) and replace them for the same WorkChain. For each WorkChain list
+# its phases in outline order, each with the steps that launch its sub-processes:
+#
+# phases:
+#   MyWorkChain:
+#     Relaxation: [run_relax]
+#     Band structure:
+#       run_scf: Band structure (SCF)
+#       run_bands: Band structure (bands)
+#   MyWrapperWorkChain: {}     # transparent: not shown in the "doing" line
+phases: {}

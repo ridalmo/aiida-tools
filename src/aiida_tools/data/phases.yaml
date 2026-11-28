@@ -1,0 +1,34 @@
+# Human-readable phases of known WorkChains, used by `atools monitor` for the "stages", "doing" and
+# "progress" lines.
+#
+# Keys are process labels. Each WorkChain lists its phases in outline order; a phase maps to the steps
+# that launch its sub-processes, either as a list (the phase name is the description of all of them)
+# or as a mapping `step: description` (e.g. alternative steps of the same phase). List only steps that
+# launch sub-processes: the others (setup, gather_*, fitting, finalize...) run in a moment and are shown
+# with their function name. An empty mapping `{}` makes the WorkChain transparent: it is skipped in the
+# "doing" line and has no stages (useful for wrappers such as PwBaseWorkChain).
+#
+# Stages: every phase is shown as done, running, pending or skipped (e.g. no initial relaxation); the
+# running one is expanded into the stages of its sub-process, or into what its sub-processes are doing
+# when there are several. Progress = phases completed / phases expected, skipped ones not counted.
+# Add your own WorkChains, or override these, in your config under `phases:`.
+
+# --- aiida-vibroscopy
+
+DielectricWorkChain:
+  Ground-state SCF: [run_base_scf]
+  NSCF to estimate the critical field: [run_nscf]
+  Zero-field SCFs: [run_null_field_scfs]
+  Finite electric-field SCFs: [run_electric_field_scfs]
+  Numerical derivatives (Born charges, dielectric tensor): [run_numerical_derivatives]
+
+NumericalDerivativesWorkChain: {}
+
+# --- aiida-quantumespresso
+
+PwRelaxWorkChain:
+  Initial relaxation: [run_init_relax]
+  Relaxation: [run_relax]       # a loop: one batch per iteration
+
+PwBaseWorkChain: {}
+PhBaseWorkChain: {}

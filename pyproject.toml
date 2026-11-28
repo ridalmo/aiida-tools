@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aiida-tools"
+dynamic = ["version"]
+description = "Command-line helpers for AiiDA: monitor of the top-level processes and their progress, health check (doctor)"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+authors = [{ name = "Riccardo Dal Molin" }]
+classifiers = [
+    "Framework :: AiiDA",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+dependencies = ["aiida-core>=2.0", "click", "psutil", "pyyaml"]
+
+[project.urls]
+Repository = "https://github.com/ridalmo/aiida-tools"
+
+[project.scripts]
+atools = "aiida_tools.cli:cli"
+
+[tool.setuptools.dynamic]
+version = { attr = "aiida_tools.__version__" }
+
+[tool.setuptools.package-data]
+aiida_tools = ["data/*.yaml"]
