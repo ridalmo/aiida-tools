@@ -18,6 +18,7 @@ from pathlib import Path
 import click
 import yaml
 
+from .fmt import fmt_duration, key, shorten, style
 from .progress import Inspector, load_phases
 
 CONFIG_PATH = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config') / 'atools' / 'monitor.yaml'
@@ -86,35 +87,6 @@ def load_config(path: Path | None, *, profile, groups, all_processes, days, tree
 
 # ----------------------------------------------------------------------------------- formatting
 
-_COLORS = {'red', 'green', 'yellow', 'blue', 'magenta', 'cyan'}
-
-
-def style(text, *styles: str) -> str:
-    color = next((s for s in styles if s in _COLORS), None)
-    # None (not False) for unused attributes: dim=False would emit "normal intensity", cancelling bold
-    return click.style(str(text), fg=color, bold=True if 'bold' in styles else None, dim=True if 'dim' in styles else None)
-
-
-def key(label: str = '') -> str:
-    """Indented, aligned field name of a parent block, e.g. '    doing    : '."""
-    return '    ' + (style(f'{label:<8} : ', 'dim') if label else ' ' * 11)
-
-
-def fmt_duration(seconds: float | None) -> str:
-    if seconds is None:
-        return '?'
-    s = int(max(seconds, 0))
-    d, s = divmod(s, 86400)
-    h, s = divmod(s, 3600)
-    m, s = divmod(s, 60)
-    if d:
-        return f'{d}d {h:02d}h'
-    if h:
-        return f'{h}h{m:02d}m'
-    if m:
-        return f'{m}m{s:02d}s'
-    return f'{s}s'
-
 
 def since(dt: datetime.datetime | None, now: datetime.datetime) -> float | None:
     if dt is None:
@@ -122,11 +94,6 @@ def since(dt: datetime.datetime | None, now: datetime.datetime) -> float | None:
     if dt.tzinfo is None:  # scheduler times (e.g. SLURM) are stored as naive local times
         dt = dt.astimezone()
     return (now - dt).total_seconds()
-
-
-def shorten(text: str, width: int) -> str:
-    text = ' '.join(str(text).split())
-    return text if len(text) <= width else text[: width - 1] + '…'
 
 
 def progress_bar(fraction: float) -> str:

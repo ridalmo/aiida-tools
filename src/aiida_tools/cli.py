@@ -73,6 +73,9 @@ def monitor(config, profile, groups, all_processes, days, tree, stages, terminat
 @click.option('--hung-min', type=float, default=15, show_default=True,
               help='A worker stuck in an SSH command with no I/O and no log line for this long is frozen.')
 @click.option('--remote-timeout', type=float, default=90, show_default=True, help='Timeout of the remote query (s).')
+@click.option('-v', '--verbose', is_flag=True,
+              help='Also the background information (workers, queue, process table, old log signatures) and the '
+                   'details of every line, not only of the warnings and failures.')
 @click.option('--no-color', is_flag=True, help='Disable colors.')
 @click.option('--debug', is_flag=True, help='Do not catch the errors of the single checks (show the traceback).')
 @click.pass_context
@@ -81,13 +84,15 @@ def doctor(ctx, profile, no_color, **options):
 
     It never changes anything. It checks, in order: PostgreSQL and RabbitMQ (running? if not, why: reboot, clean
     stop, crash), disk and quota, the daemon workers (stale PID file, dead DB session after a PostgreSQL restart,
-    frozen on a half-open SSH connection), the active processes and their RabbitMQ tasks, an RPC ping of each
-    process, the SSH key/certificate and, with --remote, the jobs on the cluster. It ends with the suggested order
-    of operations. Exit code: 0 all fine, 1 warnings, 2 failures.
+    frozen on a half-open SSH connection), the active processes and their RabbitMQ tasks, the worker slots (more
+    active processes than slots, deadlock), an RPC ping of each process, the SSH key/certificate and, with --remote,
+    the jobs on the cluster. It ends with the suggested order of operations. Exit code: 0 all fine, 1 warnings,
+    2 failures.
 
     \b
     Examples:
         atools doctor              # local checks + RPC ping of every active process
+        atools doctor -v           # also the background information and every detail
         atools doctor --remote     # also ask Slurm about the jobs
         atools doctor --no-rpc     # faster, when there are many active processes
     """

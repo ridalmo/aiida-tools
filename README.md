@@ -139,18 +139,42 @@ the end, the commands that fix it, in the order to run them.
 | :--- | :--- |
 | **PostgreSQL and RabbitMQ** | Do they answer? If not, why, from their logs: killed by a reboot (they are not system services), stopped cleanly or crashed. It flags a leftover `postmaster.pid` and gives the exact `pg_ctl` / `rabbitmq-server` commands to restart them. The PostgreSQL data directory is found next to the file repository or in `~` (or pass `--pg-data`) |
 | **Disk and quota** | A full quota makes PostgreSQL PANIC |
-| **Daemon workers** | A stale PID file left by a dead daemon; workers started before a PostgreSQL restart, which keep a dead DB session forever; workers frozen on a half-open SSH connection |
+| **Daemon workers** | A stale PID file left by a dead daemon; workers started before a PostgreSQL restart, which keep a dead DB session forever; workers frozen on a half-open SSH connection (only when the RPC ping confirms it: a worker waiting for a slow remote command looks the same) |
 | **Processes and RabbitMQ tasks** | Active processes without a task, which become zombies after the next daemon restart |
-| **RPC ping** | Pings every active process; this also finds processes paused only inside the worker (aiida-core #6569) |
-| **SSH** | Whether paramiko can load the SSH key, and when the certificate expires. With `--remote`, it also asks Slurm about the jobs |
+| **Worker slots** | More active processes than worker slots (workers × `daemon.worker_process_slots`): the extra tasks wait in RabbitMQ, and once the workflows waiting for their children hold every slot, nothing advances (deadlock). It suggests `verdi daemon incr` (no restart) and flags a `daemon.default_workers` too small for the active processes, since `verdi daemon restart` comes back with that many workers |
+| **RPC ping** | Pings every active process; this also finds processes paused only inside the worker (aiida-core #6569). Skipped when the daemon is stopped, since no worker could answer. It never suggests `revive` for processes that already have their RabbitMQ task (it would duplicate them) |
+| **SSH** | Whether paramiko can load the SSH key, and when the certificate expires (a reminder at the end if it expires within 24 h). With `--remote`, it also asks Slurm about the jobs |
  
 ### Usage
  
 ```bash
 atools doctor              # local checks + RPC ping of every active process
+atools doctor -v           # also the background information (workers, queue, process table, old log signatures)
 atools doctor --remote     # also ask Slurm about the jobs (opens an SSH connection)
 atools doctor --no-rpc     # faster, when there are many active processes
 atools doctor -h           # all the options (thresholds, log sizes, --pg-data, --pg-log, --debug)
+```
+ 
+Each check prints one line per finding (✓ ok, · info, ! warning, ✗ failure); the details of the warnings and
+failures are indented below them (`-v` shows those of every line). The diagnosis at the end gives the cause,
+when it is known, the problems found and the steps to fix them, each with its commands. For example, after a
+reboot:
+ 
+```text
+── Diagnosis ──────────────────────────────────────────────────────────────────
+    cause    : the reboot of 11-30 18:52 killed the daemon
+    found    : 0 failures · 2 warnings
+               ! daemon NOT running: stale PID file
+               ! daemon.default_workers = 1: a restart gives 200 slots for 630 processes
+ 
+    What to do, in order
+     1. Start the daemon
+          $ verdi process repair --dry-run  # lists the processes without task
+          $ verdi daemon start 5            # also removes the stale PID file
+     2. Keep 5 workers after a restart
+          $ verdi config set daemon.default_workers 5
+     3. Check again after each step
+          $ atools doctor
 ```
  
 > [!TIP]
